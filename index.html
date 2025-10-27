@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CONTROL MALLA GENERAL — Futurista</title>
+
+  <!-- Fuentes -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- html2canvas + jsPDF -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    /* ==== NUEVO ESTILO FUTURISTA ==== */
+    .week-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .week-selector label.day {
+      background: rgba(255,255,255,0.08);
+      color: #e4e8ee;
+      border-radius: 10px;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: 0.3s;
+      font-weight: 600;
+      text-align: center;
+      user-select: none;
+    }
+
+    .week-selector label.day input {
+      display: none;
+    }
+
+    .week-selector label.day.active {
+      background: #00bfff;
+      color: white;
+      box-shadow: 0 0 10px #00bfff88;
+    }
+
+    .week-selector label.day.festivo {
+      background: crimson;
+      color: #fff;
+      box-shadow: 0 0 10px #ff000088;
+    }
+
+    .input-date {
+      border: 1px solid #3a4b57;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      padding: 8px 10px;
+      outline: none;
+      transition: border 0.3s;
+    }
+
+    .input-date:focus {
+      border-color: #00bfff;
+    }
+  </style>
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="inlo.png" alt="Logo" class="logo">
+      <div class="brand-text">
+        <div class="brand-title">CONTROL MALLA GENERAL</div>
+        <div class="brand-sub">Panel Coordinador</div>
+      </div>
+    </div>
+
+    <div class="user-area">
+      <div class="user">Coordinador</div>
+      <button class="btn small" onclick="logout()">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- LOGIN -->
+    <section id="panel-login" class="card center">
+      <img src="inlo.png" class="logo-large" alt="logo">
+      <h2>Iniciar sesión</h2>
+      <input id="usuario" placeholder="Usuario" />
+      <input id="password" type="password" placeholder="Contraseña" />
+      <div class="actions">
+        <button class="btn" onclick="login()">Entrar</button>
+      </div>
+      <p id="error" class="error"></p>
+    </section>
+
+    <!-- APP -->
+    <section id="app" class="hidden">
+      <!-- NAV -->
+      <nav class="tabs">
+        <button class="tab active" onclick="setTab('asistencia')">Asistencia</button>
+        <button class="tab" onclick="setTab('productividad')">Productividad</button>
+        <button class="tab" onclick="setTab('dashboard')">Dashboard</button>
+        <div class="col">
+          <label for="fecha">Seleccionar fecha:</label>
+          <input type="date" id="fecha" class="input-date">
+        </div>
+      </nav>
+
+      <!-- ASISTENCIA -->
+      <section id="asistencia" class="card tabcontent">
+        <h3>Registro de Asistencia</h3>
+
+        <div class="row">
+          <input id="nombre" placeholder="Nombre del empleado" />
+
+          <!-- Selector tipo calendario: botones para cada día -->
+          <div class="week-selector" id="weekSelector">
+            <label class="day" data-day="Lunes"><input type="radio" name="dia" value="Lunes">Lun</label>
+            <label class="day" data-day="Martes"><input type="radio" name="dia" value="Martes">Mar</label>
+            <label class="day" data-day="Miércoles"><input type="radio" name="dia" value="Miércoles">Mié</label>
+            <label class="day" data-day="Jueves"><input type="radio" name="dia" value="Jueves">Jue</label>
+            <label class="day" data-day="Viernes"><input type="radio" name="dia" value="Viernes">Vie</label>
+            <label class="day" data-day="Sábado"><input type="radio" name="dia" value="Sábado">Sáb</label>
+            <label class="day" data-day="Domingo"><input type="radio" name="dia" value="Domingo">Dom</label>
+          </div>
+
+          <div class="col">
+            <select id="turno">
+              <option value="Mañana">Mañana (06:00 - 13:30)</option>
+              <option value="Tarde">Tarde (13:30 - 21:00)</option>
+              <option value="Noche">Noche (21:00 - 06:00)</option>
+            </select>
+            <label class="checkboxLabel"><input type="checkbox" id="esFestivo"> Día festivo</label>
+          </div>
+
+          <div class="col">
+            <button class="btn" onclick="registrarEntrada()">Registrar Entrada</button>
+            <button class="btn secondary" onclick="registrarSalidaSeleccion()">Registrar Salida</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <table id="tablaAsistencia" class="table">
+            <thead>
+              <tr><th>Nombre</th><th>Día</th><th>Turno</th><th>Entrada</th><th>Salida</th><th>Horas</th><th>Festivo</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="actions" style="margin-top:14px;">
+          <button class="btn" onclick="finalizarTurno()">Finalizar Turno y Enviar</button>
+          <button class="btn outline" onclick="limpiarLocal()">Limpiar</button>
+        </div>
+      </section>
+
+      <!-- PRODUCTIVIDAD -->
+      <section id="productividad" class="card hidden tabcontent">
+        <h3>Productividad</h3>
+
+        <div class="row">
+          <select id="linea">
+            <option value="1">Línea 1</option>
+            <option value="2">Línea 2</option>
+            <option value="3">Línea 3</option>
+          </select>
+          <input id="personas" type="number" placeholder="Personas" min="1"/>
+          <input id="estibas" type="number" placeholder="Estibas" min="0"/>
+          <input id="meta" type="number" placeholder="Meta" min="1"/>
+          <button class="btn" onclick="registrarProductividad()">Registrar</button>
+        </div>
+
+        <table id="tablaProductividad" class="table" style="margin-top:12px;">
+          <thead><tr><th>Línea</th><th>Personas</th><th>Estibas</th><th>Meta</th><th>% Prod</th><th>Cumplimiento</th></tr></thead>
+          <tbody></tbody>
+        </table>
+
+        <div class="actions" style="margin-top:12px;">
+          <button class="btn" onclick="enviarProductividad()">Enviar a Sheets</button>
+        </div>
+      </section>
+
+      <!-- DASHBOARD -->
+      <section id="dashboard" class="card hidden tabcontent">
+        <div class="dash-controls">
+          <label>Semana: <input type="week" id="weekPicker" value=""></label>
+          <button class="btn" onclick="refreshDashboard()">Actualizar</button>
+          <button class="btn outline" onclick="exportPDF()">Exportar PDF</button>
+        </div>
+
+        <div class="grids">
+          <div class="card small">
+            <h4>Horas por día (Semana)</h4>
+            <canvas id="chartHoras"></canvas>
+          </div>
+
+          <div class="card small">
+            <h4>Horas extras vs Dominicales</h4>
+            <canvas id="chartExtras"></canvas>
+          </div>
+
+          <div class="card wide">
+            <h4>Productividad por Línea (Semana)</h4>
+            <canvas id="chartProd"></canvas>
+          </div>
+
+          <div class="card wide" style="padding:12px;">
+            <h4>Resumen semanal</h4>
+            <div id="resumenSemanal"></div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- ===== SCRIPT AUTO-DÍA ===== -->
+  <script>
+    const fechaInput = document.getElementById('fecha');
+    const dias = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+    const festivoCheck = document.getElementById('esFestivo');
+
+    fechaInput.addEventListener('change', () => {
+      const fecha = new Date(fechaInput.value);
+      document.querySelectorAll('.day').forEach(d => d.classList.remove('active'));
+      const dia = dias[fecha.getDay()];
+      const activo = document.querySelector(`.day[data-day="${dia}"]`);
+      if (activo) activo.classList.add('active');
+    });
+
+    festivoCheck.addEventListener('change', () => {
+      const activo = document.querySelector('.day.active');
+      if (activo) activo.classList.toggle('festivo', festivoCheck.checked);
+    });
+  </script>
+
+  <script src="main.js"></script>
+</body>
+</html>
